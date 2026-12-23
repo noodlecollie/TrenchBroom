@@ -1,0 +1,53 @@
+diff --git a/src/vpkpp/format/ZIP.cpp b/src/vpkpp/format/ZIP.cpp
+index 39bc49c..e0fecd2 100644
+--- a/src/vpkpp/format/ZIP.cpp
++++ b/src/vpkpp/format/ZIP.cpp
+@@ -190,8 +190,8 @@ bool ZIP::bakeTempZip(const std::string& writeZipPath, BakeOptions options, cons
+ 		return false;
+ 	}
+ 
+-	void* writeZipHandle = mz_zip_writer_create();
+-	if (mz_zip_writer_open(writeZipHandle, writeStreamHandle, 0)) {
++	void* writeZipHandle = mz_zip_writer_ng_create();
++	if (mz_zip_writer_ng_open(writeZipHandle, writeStreamHandle, 0)) {
+ 		return false;
+ 	}
+ 
+@@ -210,11 +210,11 @@ bool ZIP::bakeTempZip(const std::string& writeZipPath, BakeOptions options, cons
+ 		}
+ 
+ 		if (overrideCompression) {
+-			mz_zip_writer_set_compress_method(writeZipHandle, static_cast<uint16_t>(options.zip_compressionTypeOverride));
+-			mz_zip_writer_set_compress_level(writeZipHandle, options.zip_compressionStrength);
++			mz_zip_writer_ng_set_compress_method(writeZipHandle, static_cast<uint16_t>(options.zip_compressionTypeOverride));
++			mz_zip_writer_ng_set_compress_level(writeZipHandle, options.zip_compressionStrength);
+ 		} else {
+-			mz_zip_writer_set_compress_method(writeZipHandle, entry.flags >> 16);
+-			mz_zip_writer_set_compress_level(writeZipHandle, (entry.flags & 0xffff) > 0 ? static_cast<int16_t>(entry.flags & 0xffff) : options.zip_compressionStrength);
++			mz_zip_writer_ng_set_compress_method(writeZipHandle, entry.flags >> 16);
++			mz_zip_writer_ng_set_compress_level(writeZipHandle, (entry.flags & 0xffff) > 0 ? static_cast<int16_t>(entry.flags & 0xffff) : options.zip_compressionStrength);
+ 		}
+ 
+ 		mz_zip_entry fileInfo{};
+@@ -228,7 +228,7 @@ bool ZIP::bakeTempZip(const std::string& writeZipPath, BakeOptions options, cons
+ 		fileInfo.uncompressed_size = static_cast<int64_t>(entry.length);
+ 		fileInfo.compressed_size = static_cast<int64_t>(entry.compressedLength);
+ 		fileInfo.crc = entry.crc32;
+-		if (mz_zip_writer_add_buffer(writeZipHandle, binData->data(), static_cast<int>(binData->size()), &fileInfo)) {
++		if (mz_zip_writer_ng_add_buffer(writeZipHandle, binData->data(), static_cast<int>(binData->size()), &fileInfo)) {
+ 			noneFailed = false;
+ 			return;
+ 		}
+@@ -238,10 +238,10 @@ bool ZIP::bakeTempZip(const std::string& writeZipPath, BakeOptions options, cons
+ 		}
+ 	});
+ 
+-	if (mz_zip_writer_close(writeZipHandle)) {
++	if (mz_zip_writer_ng_close(writeZipHandle)) {
+ 		return false;
+ 	}
+-	mz_zip_writer_delete(&writeZipHandle);
++	mz_zip_writer_ng_delete(&writeZipHandle);
+ 
+ 	if (mz_stream_close(writeStreamHandle)) {
+ 		return false;

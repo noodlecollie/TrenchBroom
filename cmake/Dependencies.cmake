@@ -12,6 +12,8 @@ include(cmake/dependencies/freetype.cmake)
 include(cmake/dependencies/miniz.cmake)
 include(cmake/dependencies/stduuid.cmake)
 include(cmake/dependencies/tinyxml2.cmake)
+include(cmake/dependencies/minizip-ng.cmake) # MUST go before sourcepp!
+include(cmake/dependencies/sourcepp.cmake)
 
 # Find Qt and OpenGL
 find_package(OpenGL REQUIRED)

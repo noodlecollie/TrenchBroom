@@ -1,0 +1,980 @@
+diff --git a/minizip.c b/minizip.c
+index 00e4911..9f7ba71 100644
+--- a/minizip.c
++++ b/minizip.c
+@@ -221,7 +221,7 @@ int32_t minizip_add_progress_cb(void *handle, void *userdata, mz_zip_file *file_
+ 
+     MZ_UNUSED(userdata);
+ 
+-    mz_zip_writer_get_raw(handle, &raw);
++    mz_zip_writer_ng_get_raw(handle, &raw);
+ 
+     if (raw && file_info->compressed_size > 0)
+         progress = ((double)position / file_info->compressed_size) * 100;
+@@ -276,29 +276,29 @@ int32_t minizip_add(const char *path, const char *password, minizip_opt *options
+     printf("Archive %s\n", path);
+ 
+     /* Create zip writer */
+-    writer = mz_zip_writer_create();
++    writer = mz_zip_writer_ng_create();
+     if (!writer)
+         return MZ_MEM_ERROR;
+ 
+-    mz_zip_writer_set_password(writer, password);
+-    mz_zip_writer_set_aes(writer, options->aes);
+-    mz_zip_writer_set_compress_method(writer, options->compress_method);
+-    mz_zip_writer_set_compress_level(writer, options->compress_level);
+-    mz_zip_writer_set_follow_links(writer, options->follow_links);
+-    mz_zip_writer_set_store_links(writer, options->store_links);
+-    mz_zip_writer_set_overwrite_cb(writer, options, minizip_add_overwrite_cb);
+-    mz_zip_writer_set_progress_cb(writer, options, minizip_add_progress_cb);
+-    mz_zip_writer_set_entry_cb(writer, options, minizip_add_entry_cb);
+-    mz_zip_writer_set_zip_cd(writer, options->zip_cd);
++    mz_zip_writer_ng_set_password(writer, password);
++    mz_zip_writer_ng_set_aes(writer, options->aes);
++    mz_zip_writer_ng_set_compress_method(writer, options->compress_method);
++    mz_zip_writer_ng_set_compress_level(writer, options->compress_level);
++    mz_zip_writer_ng_set_follow_links(writer, options->follow_links);
++    mz_zip_writer_ng_set_store_links(writer, options->store_links);
++    mz_zip_writer_ng_set_overwrite_cb(writer, options, minizip_add_overwrite_cb);
++    mz_zip_writer_ng_set_progress_cb(writer, options, minizip_add_progress_cb);
++    mz_zip_writer_ng_set_entry_cb(writer, options, minizip_add_entry_cb);
++    mz_zip_writer_ng_set_zip_cd(writer, options->zip_cd);
+ 
+-    err = mz_zip_writer_open_file(writer, path, options->disk_size, options->append);
++    err = mz_zip_writer_ng_open_file(writer, path, options->disk_size, options->append);
+ 
+     if (err == MZ_OK) {
+         for (i = 0; i < arg_count; i += 1) {
+             filename_in_zip = args[i];
+ 
+             /* Add file system path to archive */
+-            err = mz_zip_writer_add_path(writer, filename_in_zip, NULL, options->include_path, 1);
++            err = mz_zip_writer_ng_add_path(writer, filename_in_zip, NULL, options->include_path, 1);
+             if (err != MZ_OK) {
+                 printf("Error %" PRId32 " adding path to archive %s\n", err, filename_in_zip);
+                 break;
+@@ -308,14 +308,14 @@ int32_t minizip_add(const char *path, const char *password, minizip_opt *options
+         printf("Error %" PRId32 " opening archive for writing\n", err);
+     }
+ 
+-    err_close = mz_zip_writer_close(writer);
++    err_close = mz_zip_writer_ng_close(writer);
+     if (err_close != MZ_OK) {
+         printf("Error %" PRId32 " closing archive for writing %s\n", err_close, path);
+         if (err == MZ_OK)
+             err = err_close;
+     }
+ 
+-    mz_zip_writer_delete(&writer);
++    mz_zip_writer_ng_delete(&writer);
+     return err;
+ }
+ 
+@@ -487,7 +487,7 @@ int32_t minizip_erase(const char *src_path, const char *target_path, int32_t arg
+     reader = mz_zip_reader_create();
+     if (!reader)
+         return MZ_MEM_ERROR;
+-    writer = mz_zip_writer_create();
++    writer = mz_zip_writer_ng_create();
+     if (!writer) {
+         mz_zip_reader_delete(&reader);
+         return MZ_MEM_ERROR;
+@@ -498,16 +498,16 @@ int32_t minizip_erase(const char *src_path, const char *target_path, int32_t arg
+     if (err != MZ_OK) {
+         printf("Error %" PRId32 " opening archive for reading %s\n", err, src_path);
+         mz_zip_reader_delete(&reader);
+-        mz_zip_writer_delete(&writer);
++        mz_zip_writer_ng_delete(&writer);
+         return err;
+     }
+ 
+     /* Open temporary archive */
+-    err = mz_zip_writer_open_file(writer, target_path_ptr, 0, 0);
++    err = mz_zip_writer_ng_open_file(writer, target_path_ptr, 0, 0);
+     if (err != MZ_OK) {
+         printf("Error %" PRId32 " opening archive for writing %s\n", err, target_path_ptr);
+         mz_zip_reader_delete(&reader);
+-        mz_zip_writer_delete(&writer);
++        mz_zip_writer_ng_delete(&writer);
+         return err;
+     }
+ 
+@@ -536,7 +536,7 @@ int32_t minizip_erase(const char *src_path, const char *target_path, int32_t arg
+             printf("Skipping %s\n", file_info->filename);
+         } else {
+             printf("Copying %s\n", file_info->filename);
+-            err = mz_zip_writer_copy_from_reader(writer, reader);
++            err = mz_zip_writer_ng_copy_from_reader(writer, reader);
+         }
+ 
+         if (err != MZ_OK) {
+@@ -551,13 +551,13 @@ int32_t minizip_erase(const char *src_path, const char *target_path, int32_t arg
+     }
+ 
+     mz_zip_reader_get_zip_cd(reader, &zip_cd);
+-    mz_zip_writer_set_zip_cd(writer, zip_cd);
++    mz_zip_writer_ng_set_zip_cd(writer, zip_cd);
+ 
+     mz_zip_reader_close(reader);
+     mz_zip_reader_delete(&reader);
+ 
+-    mz_zip_writer_close(writer);
+-    mz_zip_writer_delete(&writer);
++    mz_zip_writer_ng_close(writer);
++    mz_zip_writer_ng_delete(&writer);
+ 
+     if (err == MZ_END_OF_LIST) {
+         if (!target_path) {
+diff --git a/mz_zip_rw.c b/mz_zip_rw.c
+index 03543f3..bdc3dd4 100644
+--- a/mz_zip_rw.c
++++ b/mz_zip_rw.c
+@@ -1121,7 +1121,7 @@ void mz_zip_reader_delete(void **handle) {
+ 
+ /***************************************************************************/
+ 
+-typedef struct mz_zip_writer_s {
++typedef struct mz_zip_writer_ng_s {
+     void *zip_handle;
+     void *file_stream;
+     void *buffered_stream;
+@@ -1132,14 +1132,14 @@ typedef struct mz_zip_writer_s {
+     void *file_extra_stream;
+     mz_zip_file file_info;
+     void *overwrite_userdata;
+-    mz_zip_writer_overwrite_cb overwrite_cb;
++    mz_zip_writer_ng_overwrite_cb overwrite_cb;
+     void *password_userdata;
+-    mz_zip_writer_password_cb password_cb;
++    mz_zip_writer_ng_password_cb password_cb;
+     void *progress_userdata;
+-    mz_zip_writer_progress_cb progress_cb;
++    mz_zip_writer_ng_progress_cb progress_cb;
+     uint32_t progress_cb_interval_ms;
+     void *entry_userdata;
+-    mz_zip_writer_entry_cb entry_cb;
++    mz_zip_writer_ng_entry_cb entry_cb;
+     const char *password;
+     const char *comment;
+     uint16_t compress_method;
+@@ -1154,7 +1154,7 @@ typedef struct mz_zip_writer_s {
+ 
+ /***************************************************************************/
+ 
+-int32_t mz_zip_writer_zip_cd(void *handle) {
++int32_t mz_zip_writer_ng_zip_cd(void *handle) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     mz_zip_file cd_file;
+     uint64_t number_entry = 0;
+@@ -1196,14 +1196,14 @@ int32_t mz_zip_writer_zip_cd(void *handle) {
+     mz_stream_mem_get_buffer_length(file_extra_stream, &extrafield_size);
+     cd_file.extrafield_size = (uint16_t)extrafield_size;
+ 
+-    err = mz_zip_writer_entry_open(writer, &cd_file);
++    err = mz_zip_writer_ng_entry_open(writer, &cd_file);
+     if (err == MZ_OK) {
+-        mz_stream_copy_stream(writer, mz_zip_writer_entry_write, cd_mem_stream, NULL, (int32_t)cd_mem_length);
++        mz_stream_copy_stream(writer, mz_zip_writer_ng_entry_write, cd_mem_stream, NULL, (int32_t)cd_mem_length);
+ 
+         mz_stream_seek(cd_mem_stream, 0, MZ_SEEK_SET);
+         mz_stream_mem_set_buffer_limit(cd_mem_stream, 0);
+ 
+-        err = mz_zip_writer_entry_close(writer);
++        err = mz_zip_writer_ng_entry_close(writer);
+     }
+ 
+     mz_stream_mem_delete(&file_extra_stream);
+@@ -1213,14 +1213,14 @@ int32_t mz_zip_writer_zip_cd(void *handle) {
+ 
+ /***************************************************************************/
+ 
+-int32_t mz_zip_writer_is_open(void *handle) {
++int32_t mz_zip_writer_ng_is_open(void *handle) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer || !writer->zip_handle)
+         return MZ_PARAM_ERROR;
+     return MZ_OK;
+ }
+ 
+-static int32_t mz_zip_writer_open_int(void *handle, void *stream, int32_t mode) {
++static int32_t mz_zip_writer_ng_open_int(void *handle, void *stream, int32_t mode) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     int32_t err = MZ_OK;
+ 
+@@ -1231,14 +1231,14 @@ static int32_t mz_zip_writer_open_int(void *handle, void *stream, int32_t mode)
+     err = mz_zip_open(writer->zip_handle, stream, mode);
+ 
+     if (err != MZ_OK) {
+-        mz_zip_writer_close(writer);
++        mz_zip_writer_ng_close(writer);
+         return err;
+     }
+ 
+     return MZ_OK;
+ }
+ 
+-int32_t mz_zip_writer_open(void *handle, void *stream, uint8_t append) {
++int32_t mz_zip_writer_ng_open(void *handle, void *stream, uint8_t append) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     int32_t mode = MZ_OPEN_MODE_WRITE;
+ 
+@@ -1250,10 +1250,10 @@ int32_t mz_zip_writer_open(void *handle, void *stream, uint8_t append) {
+         mode |= MZ_OPEN_MODE_CREATE;
+     }
+ 
+-    return mz_zip_writer_open_int(writer, stream, mode);
++    return mz_zip_writer_ng_open_int(writer, stream, mode);
+ }
+ 
+-int32_t mz_zip_writer_open_file(void *handle, const char *path, int64_t disk_size, uint8_t append) {
++int32_t mz_zip_writer_ng_open_file(void *handle, const char *path, int64_t disk_size, uint8_t append) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     int32_t mode = MZ_OPEN_MODE_READWRITE;
+     int32_t err = MZ_OK;
+@@ -1262,7 +1262,7 @@ int32_t mz_zip_writer_open_file(void *handle, const char *path, int64_t disk_siz
+ 
+     if (!writer)
+         return MZ_PARAM_ERROR;
+-    mz_zip_writer_close(writer);
++    mz_zip_writer_ng_close(writer);
+ 
+     if (mz_os_file_exists(path) != MZ_OK) {
+         /* If the file doesn't exist, we don't append file */
+@@ -1313,12 +1313,12 @@ int32_t mz_zip_writer_open_file(void *handle, const char *path, int64_t disk_siz
+ 
+     err = mz_stream_open(writer->split_stream, path, mode);
+     if (err == MZ_OK)
+-        err = mz_zip_writer_open_int(writer, writer->split_stream, mode);
++        err = mz_zip_writer_ng_open_int(writer, writer->split_stream, mode);
+ 
+     return err;
+ }
+ 
+-int32_t mz_zip_writer_open_file_in_memory(void *handle, const char *path) {
++int32_t mz_zip_writer_ng_open_file_in_memory(void *handle, const char *path) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     void *file_stream = NULL;
+     int64_t file_size = 0;
+@@ -1326,7 +1326,7 @@ int32_t mz_zip_writer_open_file_in_memory(void *handle, const char *path) {
+ 
+     if (!writer)
+         return MZ_PARAM_ERROR;
+-    mz_zip_writer_close(writer);
++    mz_zip_writer_ng_close(writer);
+ 
+     file_stream = mz_stream_os_create();
+     if (!file_stream)
+@@ -1336,7 +1336,7 @@ int32_t mz_zip_writer_open_file_in_memory(void *handle, const char *path) {
+ 
+     if (err != MZ_OK) {
+         mz_stream_os_delete(&file_stream);
+-        mz_zip_writer_close(writer);
++        mz_zip_writer_ng_close(writer);
+         return err;
+     }
+ 
+@@ -1350,7 +1350,7 @@ int32_t mz_zip_writer_open_file_in_memory(void *handle, const char *path) {
+ 
+         mz_stream_os_close(file_stream);
+         mz_stream_os_delete(&file_stream);
+-        mz_zip_writer_close(writer);
++        mz_zip_writer_ng_close(writer);
+         return MZ_MEM_ERROR;
+     }
+ 
+@@ -1363,14 +1363,14 @@ int32_t mz_zip_writer_open_file_in_memory(void *handle, const char *path) {
+     mz_stream_os_delete(&file_stream);
+ 
+     if (err == MZ_OK)
+-        err = mz_zip_writer_open(writer, writer->mem_stream, 1);
++        err = mz_zip_writer_ng_open(writer, writer->mem_stream, 1);
+     if (err != MZ_OK)
+-        mz_zip_writer_close(writer);
++        mz_zip_writer_ng_close(writer);
+ 
+     return err;
+ }
+ 
+-int32_t mz_zip_writer_close(void *handle) {
++int32_t mz_zip_writer_ng_close(void *handle) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     int32_t err = MZ_OK;
+ 
+@@ -1381,7 +1381,7 @@ int32_t mz_zip_writer_close(void *handle) {
+         if (writer->comment)
+             mz_zip_set_comment(writer->zip_handle, writer->comment);
+         if (writer->zip_cd)
+-            mz_zip_writer_zip_cd(writer);
++            mz_zip_writer_ng_zip_cd(writer);
+ 
+         err = mz_zip_close(writer->zip_handle);
+         mz_zip_delete(&writer->zip_handle);
+@@ -1408,7 +1408,7 @@ int32_t mz_zip_writer_close(void *handle) {
+ 
+ /***************************************************************************/
+ 
+-int32_t mz_zip_writer_entry_open(void *handle, mz_zip_file *file_info) {
++int32_t mz_zip_writer_ng_entry_open(void *handle, mz_zip_file *file_info) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     int32_t err = MZ_OK;
+     const char *password = NULL;
+@@ -1456,7 +1456,7 @@ int32_t mz_zip_writer_entry_open(void *handle, mz_zip_file *file_info) {
+     return err;
+ }
+ 
+-int32_t mz_zip_writer_entry_close(void *handle) {
++int32_t mz_zip_writer_ng_entry_close(void *handle) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     int32_t err = MZ_OK;
+ #ifndef MZ_ZIP_NO_CRYPTO
+@@ -1532,7 +1532,7 @@ int32_t mz_zip_writer_entry_close(void *handle) {
+     return err;
+ }
+ 
+-int32_t mz_zip_writer_entry_write(void *handle, const void *buf, int32_t len) {
++int32_t mz_zip_writer_ng_entry_write(void *handle, const void *buf, int32_t len) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     int32_t written = 0;
+     if (!writer)
+@@ -1546,13 +1546,13 @@ int32_t mz_zip_writer_entry_write(void *handle, const void *buf, int32_t len) {
+ }
+ /***************************************************************************/
+ 
+-int32_t mz_zip_writer_add_process(void *handle, void *stream, mz_stream_read_cb read_cb) {
++int32_t mz_zip_writer_ng_add_process(void *handle, void *stream, mz_stream_read_cb read_cb) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     int32_t read = 0;
+     int32_t written = 0;
+     int32_t err = MZ_OK;
+ 
+-    if (mz_zip_writer_is_open(writer) != MZ_OK)
++    if (mz_zip_writer_ng_is_open(writer) != MZ_OK)
+         return MZ_PARAM_ERROR;
+     /* If the entry isn't open for writing, open it */
+     if (mz_zip_entry_is_open(writer->zip_handle) != MZ_OK)
+@@ -1568,14 +1568,14 @@ int32_t mz_zip_writer_add_process(void *handle, void *stream, mz_stream_read_cb
+         return err;
+     }
+ 
+-    written = mz_zip_writer_entry_write(writer, writer->buffer, read);
++    written = mz_zip_writer_ng_entry_write(writer, writer->buffer, read);
+     if (written != read)
+         return MZ_WRITE_ERROR;
+ 
+     return written;
+ }
+ 
+-int32_t mz_zip_writer_add(void *handle, void *stream, mz_stream_read_cb read_cb) {
++int32_t mz_zip_writer_ng_add(void *handle, void *stream, mz_stream_read_cb read_cb) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     uint64_t current_time = 0;
+     uint64_t update_time = 0;
+@@ -1592,7 +1592,7 @@ int32_t mz_zip_writer_add(void *handle, void *stream, mz_stream_read_cb read_cb)
+ 
+     /* Write data to stream until done */
+     while (err == MZ_OK) {
+-        written = mz_zip_writer_add_process(writer, stream, read_cb);
++        written = mz_zip_writer_ng_add_process(writer, stream, read_cb);
+         if (written == MZ_END_OF_STREAM)
+             break;
+         if (written > 0)
+@@ -1618,39 +1618,39 @@ int32_t mz_zip_writer_add(void *handle, void *stream, mz_stream_read_cb read_cb)
+     return err;
+ }
+ 
+-int32_t mz_zip_writer_add_info(void *handle, void *stream, mz_stream_read_cb read_cb, mz_zip_file *file_info) {
++int32_t mz_zip_writer_ng_add_info(void *handle, void *stream, mz_stream_read_cb read_cb, mz_zip_file *file_info) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     int32_t err = MZ_OK;
+ 
+-    if (mz_zip_writer_is_open(writer) != MZ_OK)
++    if (mz_zip_writer_ng_is_open(writer) != MZ_OK)
+         return MZ_PARAM_ERROR;
+     if (!file_info)
+         return MZ_PARAM_ERROR;
+ 
+     /* Add to zip */
+-    err = mz_zip_writer_entry_open(writer, file_info);
++    err = mz_zip_writer_ng_entry_open(writer, file_info);
+     if (err != MZ_OK)
+         return err;
+ 
+     if (stream) {
+         if (mz_zip_attrib_is_dir(writer->file_info.external_fa, writer->file_info.version_madeby) != MZ_OK) {
+-            err = mz_zip_writer_add(writer, stream, read_cb);
++            err = mz_zip_writer_ng_add(writer, stream, read_cb);
+             if (err != MZ_OK)
+                 return err;
+         }
+     }
+ 
+-    err = mz_zip_writer_entry_close(writer);
++    err = mz_zip_writer_ng_entry_close(writer);
+ 
+     return err;
+ }
+ 
+-int32_t mz_zip_writer_add_buffer(void *handle, const void *buf, int32_t len, mz_zip_file *file_info) {
++int32_t mz_zip_writer_ng_add_buffer(void *handle, const void *buf, int32_t len, mz_zip_file *file_info) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     void *mem_stream = NULL;
+     int32_t err = MZ_OK;
+ 
+-    if (mz_zip_writer_is_open(writer) != MZ_OK)
++    if (mz_zip_writer_ng_is_open(writer) != MZ_OK)
+         return MZ_PARAM_ERROR;
+     if (!buf)
+         return MZ_PARAM_ERROR;
+@@ -1664,13 +1664,13 @@ int32_t mz_zip_writer_add_buffer(void *handle, const void *buf, int32_t len, mz_
+ 
+     err = mz_stream_mem_open(mem_stream, NULL, MZ_OPEN_MODE_READ);
+     if (err == MZ_OK)
+-        err = mz_zip_writer_add_info(writer, mem_stream, mz_stream_mem_read, file_info);
++        err = mz_zip_writer_ng_add_info(writer, mem_stream, mz_stream_mem_read, file_info);
+ 
+     mz_stream_mem_delete(&mem_stream);
+     return err;
+ }
+ 
+-int32_t mz_zip_writer_add_file(void *handle, const char *path, const char *filename_in_zip) {
++int32_t mz_zip_writer_ng_add_file(void *handle, const char *path, const char *filename_in_zip) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     mz_zip_file file_info;
+     uint32_t target_attrib = 0;
+@@ -1682,7 +1682,7 @@ int32_t mz_zip_writer_add_file(void *handle, const char *path, const char *filen
+     char link_path[1024];
+     const char *filename = filename_in_zip;
+ 
+-    if (mz_zip_writer_is_open(writer) != MZ_OK)
++    if (mz_zip_writer_ng_is_open(writer) != MZ_OK)
+         return MZ_PARAM_ERROR;
+     if (!path)
+         return MZ_PARAM_ERROR;
+@@ -1755,7 +1755,7 @@ int32_t mz_zip_writer_add_file(void *handle, const char *path, const char *filen
+     }
+ 
+     if (err == MZ_OK)
+-        err = mz_zip_writer_add_info(writer, stream, mz_stream_read, &file_info);
++        err = mz_zip_writer_ng_add_info(writer, stream, mz_stream_read, &file_info);
+ 
+     if (stream) {
+         mz_stream_close(stream);
+@@ -1765,7 +1765,7 @@ int32_t mz_zip_writer_add_file(void *handle, const char *path, const char *filen
+     return err;
+ }
+ 
+-int32_t mz_zip_writer_add_path(void *handle, const char *path, const char *root_path, uint8_t include_path,
++int32_t mz_zip_writer_ng_add_path(void *handle, const char *path, const char *root_path, uint8_t include_path,
+                                uint8_t recursive) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     DIR *dir = NULL;
+@@ -1810,7 +1810,7 @@ int32_t mz_zip_writer_add_path(void *handle, const char *path, const char *root_
+         }
+ 
+         if (*filenameinzip != 0)
+-            err = mz_zip_writer_add_file(writer, path, filenameinzip);
++            err = mz_zip_writer_ng_add_file(writer, path, filenameinzip);
+ 
+         if (!is_dir)
+             return err;
+@@ -1840,7 +1840,7 @@ int32_t mz_zip_writer_add_path(void *handle, const char *path, const char *root_
+         if ((wildcard_ptr) && (mz_path_compare_wc(entry->d_name, wildcard_ptr, 1) != MZ_OK))
+             continue;
+ 
+-        err = mz_zip_writer_add_path(writer, full_path, root_path, include_path, recursive);
++        err = mz_zip_writer_ng_add_path(writer, full_path, root_path, include_path, recursive);
+         if (err != MZ_OK)
+             break;
+     }
+@@ -1849,7 +1849,7 @@ int32_t mz_zip_writer_add_path(void *handle, const char *path, const char *root_
+     return err;
+ }
+ 
+-int32_t mz_zip_writer_copy_from_reader(void *handle, void *reader) {
++int32_t mz_zip_writer_ng_copy_from_reader(void *handle, void *reader) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     mz_zip_file *file_info = NULL;
+     int64_t compressed_size = 0;
+@@ -1862,7 +1862,7 @@ int32_t mz_zip_writer_copy_from_reader(void *handle, void *reader) {
+ 
+     if (mz_zip_reader_is_open(reader) != MZ_OK)
+         return MZ_PARAM_ERROR;
+-    if (mz_zip_writer_is_open(writer) != MZ_OK)
++    if (mz_zip_writer_ng_is_open(writer) != MZ_OK)
+         return MZ_PARAM_ERROR;
+ 
+     err = mz_zip_reader_entry_get_info(reader, &file_info);
+@@ -1871,7 +1871,7 @@ int32_t mz_zip_writer_copy_from_reader(void *handle, void *reader) {
+         return err;
+ 
+     mz_zip_reader_get_zip_handle(reader, &reader_zip_handle);
+-    mz_zip_writer_get_zip_handle(writer, &writer_zip_handle);
++    mz_zip_writer_ng_get_zip_handle(writer, &writer_zip_handle);
+ 
+     /* Open entry for raw reading */
+     err = mz_zip_entry_read_open(reader_zip_handle, 1, NULL);
+@@ -1881,11 +1881,11 @@ int32_t mz_zip_writer_copy_from_reader(void *handle, void *reader) {
+         original_raw = writer->raw;
+         writer->raw = 1;
+ 
+-        err = mz_zip_writer_entry_open(writer, file_info);
++        err = mz_zip_writer_ng_entry_open(writer, file_info);
+ 
+         if ((err == MZ_OK) &&
+             (mz_zip_attrib_is_dir(writer->file_info.external_fa, writer->file_info.version_madeby) != MZ_OK)) {
+-            err = mz_zip_writer_add(writer, reader_zip_handle, mz_zip_entry_read);
++            err = mz_zip_writer_ng_add(writer, reader_zip_handle, mz_zip_entry_read);
+         }
+ 
+         if (err == MZ_OK) {
+@@ -1912,28 +1912,28 @@ int32_t mz_zip_writer_copy_from_reader(void *handle, void *reader) {
+ 
+ /***************************************************************************/
+ 
+-void mz_zip_writer_set_password(void *handle, const char *password) {
++void mz_zip_writer_ng_set_password(void *handle, const char *password) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+     writer->password = password;
+ }
+ 
+-void mz_zip_writer_set_comment(void *handle, const char *comment) {
++void mz_zip_writer_ng_set_comment(void *handle, const char *comment) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+     writer->comment = comment;
+ }
+ 
+-void mz_zip_writer_set_raw(void *handle, uint8_t raw) {
++void mz_zip_writer_ng_set_raw(void *handle, uint8_t raw) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+     writer->raw = raw;
+ }
+ 
+-int32_t mz_zip_writer_get_raw(void *handle, uint8_t *raw) {
++int32_t mz_zip_writer_ng_get_raw(void *handle, uint8_t *raw) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer || !raw)
+         return MZ_PARAM_ERROR;
+@@ -1941,35 +1941,35 @@ int32_t mz_zip_writer_get_raw(void *handle, uint8_t *raw) {
+     return MZ_OK;
+ }
+ 
+-void mz_zip_writer_set_aes(void *handle, uint8_t aes) {
++void mz_zip_writer_ng_set_aes(void *handle, uint8_t aes) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+     writer->aes = aes;
+ }
+ 
+-void mz_zip_writer_set_compress_method(void *handle, uint16_t compress_method) {
++void mz_zip_writer_ng_set_compress_method(void *handle, uint16_t compress_method) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+     writer->compress_method = compress_method;
+ }
+ 
+-void mz_zip_writer_set_compress_level(void *handle, int16_t compress_level) {
++void mz_zip_writer_ng_set_compress_level(void *handle, int16_t compress_level) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+     writer->compress_level = compress_level;
+ }
+ 
+-void mz_zip_writer_set_follow_links(void *handle, uint8_t follow_links) {
++void mz_zip_writer_ng_set_follow_links(void *handle, uint8_t follow_links) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+     writer->follow_links = follow_links;
+ }
+ 
+-int32_t mz_zip_writer_get_follow_links(void *handle, uint8_t *follow_links) {
++int32_t mz_zip_writer_ng_get_follow_links(void *handle, uint8_t *follow_links) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer || !follow_links)
+         return MZ_PARAM_ERROR;
+@@ -1977,21 +1977,21 @@ int32_t mz_zip_writer_get_follow_links(void *handle, uint8_t *follow_links) {
+     return MZ_OK;
+ }
+ 
+-void mz_zip_writer_set_store_links(void *handle, uint8_t store_links) {
++void mz_zip_writer_ng_set_store_links(void *handle, uint8_t store_links) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+     writer->store_links = store_links;
+ }
+ 
+-void mz_zip_writer_set_zip_cd(void *handle, uint8_t zip_cd) {
++void mz_zip_writer_ng_set_zip_cd(void *handle, uint8_t zip_cd) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+     writer->zip_cd = zip_cd;
+ }
+ 
+-void mz_zip_writer_set_overwrite_cb(void *handle, void *userdata, mz_zip_writer_overwrite_cb cb) {
++void mz_zip_writer_ng_set_overwrite_cb(void *handle, void *userdata, mz_zip_writer_ng_overwrite_cb cb) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+@@ -1999,7 +1999,7 @@ void mz_zip_writer_set_overwrite_cb(void *handle, void *userdata, mz_zip_writer_
+     writer->overwrite_userdata = userdata;
+ }
+ 
+-void mz_zip_writer_set_password_cb(void *handle, void *userdata, mz_zip_writer_password_cb cb) {
++void mz_zip_writer_ng_set_password_cb(void *handle, void *userdata, mz_zip_writer_ng_password_cb cb) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+@@ -2007,7 +2007,7 @@ void mz_zip_writer_set_password_cb(void *handle, void *userdata, mz_zip_writer_p
+     writer->password_userdata = userdata;
+ }
+ 
+-void mz_zip_writer_set_progress_cb(void *handle, void *userdata, mz_zip_writer_progress_cb cb) {
++void mz_zip_writer_ng_set_progress_cb(void *handle, void *userdata, mz_zip_writer_ng_progress_cb cb) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+@@ -2015,14 +2015,14 @@ void mz_zip_writer_set_progress_cb(void *handle, void *userdata, mz_zip_writer_p
+     writer->progress_userdata = userdata;
+ }
+ 
+-void mz_zip_writer_set_progress_interval(void *handle, uint32_t milliseconds) {
++void mz_zip_writer_ng_set_progress_interval(void *handle, uint32_t milliseconds) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+     writer->progress_cb_interval_ms = milliseconds;
+ }
+ 
+-void mz_zip_writer_set_entry_cb(void *handle, void *userdata, mz_zip_writer_entry_cb cb) {
++void mz_zip_writer_ng_set_entry_cb(void *handle, void *userdata, mz_zip_writer_ng_entry_cb cb) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer)
+         return;
+@@ -2030,7 +2030,7 @@ void mz_zip_writer_set_entry_cb(void *handle, void *userdata, mz_zip_writer_entr
+     writer->entry_userdata = userdata;
+ }
+ 
+-int32_t mz_zip_writer_get_zip_handle(void *handle, void **zip_handle) {
++int32_t mz_zip_writer_ng_get_zip_handle(void *handle, void **zip_handle) {
+     mz_zip_writer *writer = (mz_zip_writer *)handle;
+     if (!writer || !zip_handle)
+         return MZ_PARAM_ERROR;
+@@ -2042,7 +2042,7 @@ int32_t mz_zip_writer_get_zip_handle(void *handle, void **zip_handle) {
+ 
+ /***************************************************************************/
+ 
+-void *mz_zip_writer_create(void) {
++void *mz_zip_writer_ng_create(void) {
+     mz_zip_writer *writer = (mz_zip_writer *)calloc(1, sizeof(mz_zip_writer));
+     if (writer) {
+ #if defined(HAVE_WZAES)
+@@ -2065,13 +2065,13 @@ void *mz_zip_writer_create(void) {
+     return writer;
+ }
+ 
+-void mz_zip_writer_delete(void **handle) {
++void mz_zip_writer_ng_delete(void **handle) {
+     mz_zip_writer *writer = NULL;
+     if (!handle)
+         return;
+     writer = (mz_zip_writer *)*handle;
+     if (writer) {
+-        mz_zip_writer_close(writer);
++        mz_zip_writer_ng_close(writer);
+         free(writer);
+     }
+     *handle = NULL;
+diff --git a/mz_zip_rw.h b/mz_zip_rw.h
+index 0855729..2cecd30 100644
+--- a/mz_zip_rw.h
++++ b/mz_zip_rw.h
+@@ -152,124 +152,124 @@ void mz_zip_reader_delete(void **handle);
+ 
+ /***************************************************************************/
+ 
+-typedef int32_t (*mz_zip_writer_overwrite_cb)(void *handle, void *userdata, const char *path);
+-typedef int32_t (*mz_zip_writer_password_cb)(void *handle, void *userdata, mz_zip_file *file_info, char *password,
++typedef int32_t (*mz_zip_writer_ng_overwrite_cb)(void *handle, void *userdata, const char *path);
++typedef int32_t (*mz_zip_writer_ng_password_cb)(void *handle, void *userdata, mz_zip_file *file_info, char *password,
+                                              int32_t max_password);
+-typedef int32_t (*mz_zip_writer_progress_cb)(void *handle, void *userdata, mz_zip_file *file_info, int64_t position);
+-typedef int32_t (*mz_zip_writer_entry_cb)(void *handle, void *userdata, mz_zip_file *file_info);
++typedef int32_t (*mz_zip_writer_ng_progress_cb)(void *handle, void *userdata, mz_zip_file *file_info, int64_t position);
++typedef int32_t (*mz_zip_writer_ng_entry_cb)(void *handle, void *userdata, mz_zip_file *file_info);
+ 
+ /***************************************************************************/
+ 
+-int32_t mz_zip_writer_is_open(void *handle);
++int32_t mz_zip_writer_ng_is_open(void *handle);
+ /* Checks to see if the zip file is open */
+ 
+-int32_t mz_zip_writer_open(void *handle, void *stream, uint8_t append);
++int32_t mz_zip_writer_ng_open(void *handle, void *stream, uint8_t append);
+ /* Opens zip file from stream */
+ 
+-int32_t mz_zip_writer_open_file(void *handle, const char *path, int64_t disk_size, uint8_t append);
++int32_t mz_zip_writer_ng_open_file(void *handle, const char *path, int64_t disk_size, uint8_t append);
+ /* Opens zip file from a file path */
+ 
+-int32_t mz_zip_writer_open_file_in_memory(void *handle, const char *path);
++int32_t mz_zip_writer_ng_open_file_in_memory(void *handle, const char *path);
+ /* Opens zip file from a file path into memory for faster access */
+ 
+-int32_t mz_zip_writer_close(void *handle);
++int32_t mz_zip_writer_ng_close(void *handle);
+ /* Closes the zip file */
+ 
+ /***************************************************************************/
+ 
+-int32_t mz_zip_writer_entry_open(void *handle, mz_zip_file *file_info);
++int32_t mz_zip_writer_ng_entry_open(void *handle, mz_zip_file *file_info);
+ /* Opens an entry in the zip file for writing */
+ 
+-int32_t mz_zip_writer_entry_close(void *handle);
++int32_t mz_zip_writer_ng_entry_close(void *handle);
+ /* Closes entry in zip file */
+ 
+-int32_t mz_zip_writer_entry_write(void *handle, const void *buf, int32_t len);
++int32_t mz_zip_writer_ng_entry_write(void *handle, const void *buf, int32_t len);
+ /* Writes data into entry for zip */
+ 
+ /***************************************************************************/
+ 
+-int32_t mz_zip_writer_add(void *handle, void *stream, mz_stream_read_cb read_cb);
++int32_t mz_zip_writer_ng_add(void *handle, void *stream, mz_stream_read_cb read_cb);
+ /* Writes all data to the currently open entry in the zip */
+ 
+-int32_t mz_zip_writer_add_process(void *handle, void *stream, mz_stream_read_cb read_cb);
++int32_t mz_zip_writer_ng_add_process(void *handle, void *stream, mz_stream_read_cb read_cb);
+ /* Writes a portion of data to the currently open entry in the zip */
+ 
+-int32_t mz_zip_writer_add_info(void *handle, void *stream, mz_stream_read_cb read_cb, mz_zip_file *file_info);
++int32_t mz_zip_writer_ng_add_info(void *handle, void *stream, mz_stream_read_cb read_cb, mz_zip_file *file_info);
+ /* Adds an entry to the zip based on the info */
+ 
+-int32_t mz_zip_writer_add_buffer(void *handle, const void *buf, int32_t len, mz_zip_file *file_info);
++int32_t mz_zip_writer_ng_add_buffer(void *handle, const void *buf, int32_t len, mz_zip_file *file_info);
+ /* Adds an entry to the zip with a memory buffer */
+ 
+-int32_t mz_zip_writer_add_file(void *handle, const char *path, const char *filename_in_zip);
++int32_t mz_zip_writer_ng_add_file(void *handle, const char *path, const char *filename_in_zip);
+ /* Adds an entry to the zip from a file */
+ 
+-int32_t mz_zip_writer_add_path(void *handle, const char *path, const char *root_path, uint8_t include_path,
++int32_t mz_zip_writer_ng_add_path(void *handle, const char *path, const char *root_path, uint8_t include_path,
+                                uint8_t recursive);
+ /* Enumerates a directory or pattern and adds entries to the zip */
+ 
+-int32_t mz_zip_writer_copy_from_reader(void *handle, void *reader);
++int32_t mz_zip_writer_ng_copy_from_reader(void *handle, void *reader);
+ /* Adds an entry from a zip reader instance */
+ 
+ /***************************************************************************/
+ 
+-void mz_zip_writer_set_password(void *handle, const char *password);
++void mz_zip_writer_ng_set_password(void *handle, const char *password);
+ /* Password to use for encrypting files in the zip */
+ 
+-void mz_zip_writer_set_comment(void *handle, const char *comment);
++void mz_zip_writer_ng_set_comment(void *handle, const char *comment);
+ /* Comment to use for the archive */
+ 
+-void mz_zip_writer_set_raw(void *handle, uint8_t raw);
++void mz_zip_writer_ng_set_raw(void *handle, uint8_t raw);
+ /* Sets whether or not we should write the entry raw */
+ 
+-int32_t mz_zip_writer_get_raw(void *handle, uint8_t *raw);
++int32_t mz_zip_writer_ng_get_raw(void *handle, uint8_t *raw);
+ /* Gets whether or not we should write the entry raw */
+ 
+-void mz_zip_writer_set_aes(void *handle, uint8_t aes);
++void mz_zip_writer_ng_set_aes(void *handle, uint8_t aes);
+ /* Use aes encryption when adding files in zip */
+ 
+-void mz_zip_writer_set_compress_method(void *handle, uint16_t compress_method);
++void mz_zip_writer_ng_set_compress_method(void *handle, uint16_t compress_method);
+ /* Sets the compression method when adding files in zip */
+ 
+-void mz_zip_writer_set_compress_level(void *handle, int16_t compress_level);
++void mz_zip_writer_ng_set_compress_level(void *handle, int16_t compress_level);
+ /* Sets the compression level when adding files in zip */
+ 
+-void mz_zip_writer_set_follow_links(void *handle, uint8_t follow_links);
++void mz_zip_writer_ng_set_follow_links(void *handle, uint8_t follow_links);
+ /* Follow symbolic links when traversing directories and files to add */
+ 
+-int32_t mz_zip_writer_get_follow_links(void *handle, uint8_t *follow_links);
++int32_t mz_zip_writer_ng_get_follow_links(void *handle, uint8_t *follow_links);
+ /* Gets whether to follow symbolic links when traversing directories and files to add */
+ 
+-void mz_zip_writer_set_store_links(void *handle, uint8_t store_links);
++void mz_zip_writer_ng_set_store_links(void *handle, uint8_t store_links);
+ /* Store symbolic links in zip file */
+ 
+-void mz_zip_writer_set_zip_cd(void *handle, uint8_t zip_cd);
++void mz_zip_writer_ng_set_zip_cd(void *handle, uint8_t zip_cd);
+ /* Sets whether or not central directory should be zipped */
+ 
+-int32_t mz_zip_writer_set_certificate(void *handle, const char *cert_path, const char *cert_pwd);
++int32_t mz_zip_writer_ng_set_certificate(void *handle, const char *cert_path, const char *cert_pwd);
+ /* Sets the certificate and timestamp url to use for signing when adding files in zip */
+ 
+-void mz_zip_writer_set_overwrite_cb(void *handle, void *userdata, mz_zip_writer_overwrite_cb cb);
++void mz_zip_writer_ng_set_overwrite_cb(void *handle, void *userdata, mz_zip_writer_ng_overwrite_cb cb);
+ /* Callback for what to do when zip file already exists */
+ 
+-void mz_zip_writer_set_password_cb(void *handle, void *userdata, mz_zip_writer_password_cb cb);
++void mz_zip_writer_ng_set_password_cb(void *handle, void *userdata, mz_zip_writer_ng_password_cb cb);
+ /* Callback for ask if a password is required for adding */
+ 
+-void mz_zip_writer_set_progress_cb(void *handle, void *userdata, mz_zip_writer_progress_cb cb);
++void mz_zip_writer_ng_set_progress_cb(void *handle, void *userdata, mz_zip_writer_ng_progress_cb cb);
+ /* Callback for compression progress */
+ 
+-void mz_zip_writer_set_progress_interval(void *handle, uint32_t milliseconds);
++void mz_zip_writer_ng_set_progress_interval(void *handle, uint32_t milliseconds);
+ /* Let at least milliseconds pass between calls to progress callback */
+ 
+-void mz_zip_writer_set_entry_cb(void *handle, void *userdata, mz_zip_writer_entry_cb cb);
++void mz_zip_writer_ng_set_entry_cb(void *handle, void *userdata, mz_zip_writer_ng_entry_cb cb);
+ /* Callback for zip file entries */
+ 
+-int32_t mz_zip_writer_get_zip_handle(void *handle, void **zip_handle);
++int32_t mz_zip_writer_ng_get_zip_handle(void *handle, void **zip_handle);
+ /* Gets the underlying zip handle */
+ 
+-void *mz_zip_writer_create(void);
++void *mz_zip_writer_ng_create(void);
+ /* Create new instance of zip writer */
+ 
+-void mz_zip_writer_delete(void **handle);
++void mz_zip_writer_ng_delete(void **handle);
+ /* Delete instance of zip writer */
+ 
+ /***************************************************************************/
+diff --git a/test/test_encoding.cc b/test/test_encoding.cc
+index 5e06862..2eccb48 100644
+--- a/test/test_encoding.cc
++++ b/test/test_encoding.cc
+@@ -56,7 +56,7 @@ TEST(zip_reader, pattern_matches_legacy_encoded_filename) {
+     const char contents[] = "test";
+     const void *zip_buffer = NULL;
+     void *mem_stream = mz_stream_mem_create();
+-    void *writer = mz_zip_writer_create();
++    void *writer = mz_zip_writer_ng_create();
+     void *reader = mz_zip_reader_create();
+     mz_zip_file file_info = {};
+     int32_t zip_buffer_length = 0;
+@@ -65,13 +65,13 @@ TEST(zip_reader, pattern_matches_legacy_encoded_filename) {
+     ASSERT_NE(nullptr, writer);
+     ASSERT_NE(nullptr, reader);
+     ASSERT_EQ(MZ_OK, mz_stream_mem_open(mem_stream, NULL, MZ_OPEN_MODE_CREATE));
+-    ASSERT_EQ(MZ_OK, mz_zip_writer_open(writer, mem_stream, 0));
++    ASSERT_EQ(MZ_OK, mz_zip_writer_ng_open(writer, mem_stream, 0));
+ 
+     file_info.filename = legacy_filename;
+     file_info.version_madeby = MZ_VERSION_MADEBY;
+     file_info.compression_method = MZ_COMPRESS_METHOD_STORE;
+-    ASSERT_EQ(MZ_OK, mz_zip_writer_add_buffer(writer, contents, sizeof(contents) - 1, &file_info));
+-    ASSERT_EQ(MZ_OK, mz_zip_writer_close(writer));
++    ASSERT_EQ(MZ_OK, mz_zip_writer_ng_add_buffer(writer, contents, sizeof(contents) - 1, &file_info));
++    ASSERT_EQ(MZ_OK, mz_zip_writer_ng_close(writer));
+ 
+     mz_stream_mem_get_buffer(mem_stream, &zip_buffer);
+     mz_stream_mem_get_buffer_length(mem_stream, &zip_buffer_length);
+@@ -85,7 +85,7 @@ TEST(zip_reader, pattern_matches_legacy_encoded_filename) {
+ 
+     mz_zip_reader_close(reader);
+     mz_zip_reader_delete(&reader);
+-    mz_zip_writer_delete(&writer);
++    mz_zip_writer_ng_delete(&writer);
+     mz_stream_mem_close(mem_stream);
+     mz_stream_mem_delete(&mem_stream);
+ }
+diff --git a/test/test_reader.cc b/test/test_reader.cc
+index 2575f66..1f41072 100644
+--- a/test/test_reader.cc
++++ b/test/test_reader.cc
+@@ -53,12 +53,12 @@ class zip_reader_symlink_test : public ::testing::Test {
+         file_info.compression_method = MZ_COMPRESS_METHOD_STORE;
+         file_info.flag = MZ_ZIP_FLAG_UTF8;
+ 
+-        writer = mz_zip_writer_create();
++        writer = mz_zip_writer_ng_create();
+         ASSERT_NE(writer, nullptr);
+-        ASSERT_EQ(mz_zip_writer_open_file(writer, archive.c_str(), 0, 0), MZ_OK);
+-        ASSERT_EQ(mz_zip_writer_add_info(writer, nullptr, nullptr, &file_info), MZ_OK);
+-        ASSERT_EQ(mz_zip_writer_close(writer), MZ_OK);
+-        mz_zip_writer_delete(&writer);
++        ASSERT_EQ(mz_zip_writer_ng_open_file(writer, archive.c_str(), 0, 0), MZ_OK);
++        ASSERT_EQ(mz_zip_writer_ng_add_info(writer, nullptr, nullptr, &file_info), MZ_OK);
++        ASSERT_EQ(mz_zip_writer_ng_close(writer), MZ_OK);
++        mz_zip_writer_ng_delete(&writer);
+ 
+         ASSERT_EQ(mkdir(destination.c_str(), 0755), 0);
+         ASSERT_EQ(mkdir(outside.c_str(), 0755), 0);
+@@ -71,8 +71,8 @@ class zip_reader_symlink_test : public ::testing::Test {
+             mz_zip_reader_delete(&reader);
+         }
+         if (writer) {
+-            mz_zip_writer_close(writer);
+-            mz_zip_writer_delete(&writer);
++            mz_zip_writer_ng_close(writer);
++            mz_zip_writer_ng_delete(&writer);
+         }
+         if (original_directory) {
+             chdir(original_directory);
+@@ -155,7 +155,7 @@ class zip_reader_confinement_test : public ::testing::Test {
+     /* Write a single stored entry with the given name and contents */
+     void write_entry(const char *filename, const char *contents) {
+         mz_zip_file file_info;
+-        void *writer = mz_zip_writer_create();
++        void *writer = mz_zip_writer_ng_create();
+         ASSERT_NE(writer, nullptr);
+ 
+         memset(&file_info, 0, sizeof(file_info));
+@@ -164,10 +164,10 @@ class zip_reader_confinement_test : public ::testing::Test {
+         file_info.compression_method = MZ_COMPRESS_METHOD_STORE;
+         file_info.flag = MZ_ZIP_FLAG_UTF8;
+ 
+-        ASSERT_EQ(mz_zip_writer_open_file(writer, archive.c_str(), 0, 0), MZ_OK);
+-        ASSERT_EQ(mz_zip_writer_add_buffer(writer, (void *)contents, (int32_t)strlen(contents), &file_info), MZ_OK);
+-        ASSERT_EQ(mz_zip_writer_close(writer), MZ_OK);
+-        mz_zip_writer_delete(&writer);
++        ASSERT_EQ(mz_zip_writer_ng_open_file(writer, archive.c_str(), 0, 0), MZ_OK);
++        ASSERT_EQ(mz_zip_writer_ng_add_buffer(writer, (void *)contents, (int32_t)strlen(contents), &file_info), MZ_OK);
++        ASSERT_EQ(mz_zip_writer_ng_close(writer), MZ_OK);
++        mz_zip_writer_ng_delete(&writer);
+     }
+ 
+     void *reader = nullptr;
+@@ -219,12 +219,12 @@ TEST(zip_reader_attribs, strips_setuid_bits) {
+     file_info.flag = MZ_ZIP_FLAG_UTF8;
+     file_info.external_fa = (uint32_t)((S_ISUID | S_ISGID | S_ISVTX | 0755) << 16);
+ 
+-    void *writer = mz_zip_writer_create();
++    void *writer = mz_zip_writer_ng_create();
+     ASSERT_NE(writer, nullptr);
+-    ASSERT_EQ(mz_zip_writer_open_file(writer, archive.c_str(), 0, 0), MZ_OK);
+-    ASSERT_EQ(mz_zip_writer_add_buffer(writer, (void *)"data", 4, &file_info), MZ_OK);
+-    ASSERT_EQ(mz_zip_writer_close(writer), MZ_OK);
+-    mz_zip_writer_delete(&writer);
++    ASSERT_EQ(mz_zip_writer_ng_open_file(writer, archive.c_str(), 0, 0), MZ_OK);
++    ASSERT_EQ(mz_zip_writer_ng_add_buffer(writer, (void *)"data", 4, &file_info), MZ_OK);
++    ASSERT_EQ(mz_zip_writer_ng_close(writer), MZ_OK);
++    mz_zip_writer_ng_delete(&writer);
+ 
+     void *reader = mz_zip_reader_create();
+     ASSERT_NE(reader, nullptr);
