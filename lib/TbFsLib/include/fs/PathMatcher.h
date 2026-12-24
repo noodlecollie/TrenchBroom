@@ -34,6 +34,7 @@ using PathMatcher = std::function<bool(const std::filesystem::path&, const GetPa
 
 PathMatcher makeExtensionPathMatcher(std::vector<std::filesystem::path> extensions);
 PathMatcher makeFilenamePathMatcher(std::string filename);
+PathMatcher makeDirectoryVpkPathMatcher(std::vector<std::filesystem::path> extensions_);
 PathMatcher makePathInfoPathMatcher(std::vector<PathInfo> pathInfos);
 
 bool matchAnyPath(const std::filesystem::path& path, const GetPathInfo& getPathInfo);

@@ -113,11 +113,13 @@ template <typename FileType>
 class ImageFileSystem : public ImageFileSystemBase
 {
 protected:
+  std::filesystem::path m_filePath;
   std::shared_ptr<FileType> m_file;
 
 public:
-  explicit ImageFileSystem(std::shared_ptr<FileType> file)
-    : m_file{std::move(file)}
+  explicit ImageFileSystem(std::filesystem::path filePath, std::shared_ptr<FileType> file)
+    : m_filePath(std::move(filePath))
+    , m_file{std::move(file)}
   {
     contract_pre(m_file != nullptr);
   }

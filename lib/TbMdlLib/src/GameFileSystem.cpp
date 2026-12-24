@@ -27,6 +27,7 @@
 #include "fs/ImageFileSystem.h"
 #include "fs/PathInfo.h"
 #include "fs/TraversalMode.h"
+#include "fs/VpkFileSystem.h"
 #include "fs/WadFileSystem.h"
 #include "fs/ZipFileSystem.h"
 #include "mdl/EnvironmentConfig.h"
@@ -50,8 +51,8 @@ template <typename T>
 Result<std::unique_ptr<fs::ImageFileSystemBase>> openImage(
   const std::filesystem::path& path)
 {
-  return fs::Disk::openFile(path) | kdl::and_then([](auto file) {
-           return fs::createImageFileSystem<T>(std::move(file));
+  return fs::Disk::openFile(path) | kdl::and_then([path](auto file) {
+           return fs::createImageFileSystem<T>(path, std::move(file));
          })
          | kdl::transform([](auto fs) {
              return std::unique_ptr<fs::ImageFileSystemBase>{std::move(fs)};
@@ -72,6 +73,10 @@ Result<std::unique_ptr<fs::ImageFileSystemBase>> openPackage(
   else if (kdl::ci::str_is_equal(packageFormat, "zip"))
   {
     return openImage<fs::ZipFileSystem>(path);
+  }
+  else if (kdl::ci::str_is_equal(packageFormat, "vpk"))
+  {
+    return openImage<fs::VpkFileSystem>(path);
   }
   return Error{"Unknown package format: " + packageFormat};
 }
@@ -210,7 +215,8 @@ void GameFileSystem::addFileSystemPackages(
     fs::Disk::find(
       searchPath,
       fs::TraversalMode::Flat,
-      fs::makeExtensionPathMatcher(packageExtensions))
+      packageFormat == "vpk" ? fs::makeDirectoryVpkPathMatcher(packageExtensions)
+                             : fs::makeExtensionPathMatcher(packageExtensions))
       | kdl::and_then([&](auto packagePaths) {
           std::ranges::sort(
             packagePaths, kdl::ci::string_less_natural{}, [](const auto& p) {
@@ -263,8 +269,9 @@ Result<void> GameFileSystem::mountImage(
   // stamp is outdated, and the image is opened again the next time.
   const auto stamp = fs::Disk::fileStamp(imagePath);
 
-  if (const auto it = m_images.find(imagePath);
-      stamp && it != m_images.end() && it->second->fileStamp() == fs::FileStamp{*stamp})
+  if (
+    const auto it = m_images.find(imagePath);
+    stamp && it != m_images.end() && it->second->fileStamp() == fs::FileStamp{*stamp})
   {
     m_virtualFs.mount(mountPath, it->second);
     return kdl::void_success;

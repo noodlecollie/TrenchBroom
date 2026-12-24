@@ -36,7 +36,7 @@ private:
   std::unique_ptr<State> m_state;
 
 public:
-  explicit ZipFileSystem(std::shared_ptr<CFile> file);
+  explicit ZipFileSystem(std::filesystem::path path, std::shared_ptr<CFile> file);
   ~ZipFileSystem() override;
 
 private:

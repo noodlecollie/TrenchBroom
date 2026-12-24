@@ -1,0 +1,48 @@
+/*
+ Copyright (C) 2026 NoodleCollie
+
+ This file is part of TrenchBroom.
+
+ TrenchBroom is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+
+ TrenchBroom is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with TrenchBroom. If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#pragma once
+
+#include "base/Result.h"
+#include "fs/ImageFileSystem.h"
+
+namespace tb::fs
+{
+class CFile;
+
+class VpkFileSystem : public ImageFileSystem<CFile>
+{
+public:
+  VpkFileSystem(std::filesystem::path filePath, std::shared_ptr<CFile> file);
+  ~VpkFileSystem();
+
+private:
+  struct VpkState;
+
+  Result<void> doReadDirectory() override;
+  Result<void> readDirectoryRecursive(std::filesystem::path dirPath);
+
+  // These functions assume the mutex is locked:
+  Result<std::shared_ptr<CFile>> lazyOpenArchive(size_t archiveIndex);
+
+  std::mutex m_mutex;
+  std::unique_ptr<VpkState> m_state;
+};
+
+} // namespace tb::fs
