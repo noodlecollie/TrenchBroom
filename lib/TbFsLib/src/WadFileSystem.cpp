@@ -56,8 +56,8 @@ namespace WadEntryType
 // static const char WEPalette   = '@';
 }
 
-WadFileSystem::WadFileSystem(std::shared_ptr<CFile> file)
-  : ImageFileSystem{file->buffer()}
+WadFileSystem::WadFileSystem(std::filesystem::path filePath, std::shared_ptr<CFile> file)
+  : ImageFileSystem{std::move(filePath), file->buffer()}
 {
 }
 

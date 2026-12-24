@@ -30,7 +30,7 @@ class OwningBufferFile;
 class WadFileSystem : public ImageFileSystem<OwningBufferFile>
 {
 public:
-  explicit WadFileSystem(std::shared_ptr<CFile> file);
+  explicit WadFileSystem(std::filesystem::path filePath, std::shared_ptr<CFile> file);
 
 private:
   Result<void> doReadDirectory() override;

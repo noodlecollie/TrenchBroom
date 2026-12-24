@@ -47,6 +47,17 @@ PathMatcher makeFilenamePathMatcher(std::string pattern_)
   };
 }
 
+PathMatcher makeDirectoryVpkPathMatcher(std::vector<std::filesystem::path> extensions_)
+{
+  return [extensions = std::move(extensions_)](
+           const std::filesystem::path& path, const GetPathInfo&) {
+    return std::ranges::any_of(extensions, [&](const std::filesystem::path& extension) {
+      return kdl::ci::str_matches_glob(
+        path.filename().string(), "*_dir." + extension.string());
+    });
+  };
+}
+
 PathMatcher makePathInfoPathMatcher(std::vector<PathInfo> pathInfos_)
 {
   return [pathInfos = std::move(pathInfos_)](

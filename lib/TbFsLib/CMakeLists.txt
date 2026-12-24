@@ -18,6 +18,7 @@ target_sources(TbFsLib
     ${CMAKE_CURRENT_SOURCE_DIR}/src/RecordingFileSystem.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/TraversalMode.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/VirtualFileSystem.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/VpkFileSystem.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/WadFileSystem.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZipFileSystem.cpp
 
@@ -30,6 +31,7 @@ target_link_libraries(TbFsLib
     CompilerConfig
     PrecompileStdHeaders
     miniz
+    sourcepp::vpkpp
   PUBLIC
     KdLib
     TbBaseLib

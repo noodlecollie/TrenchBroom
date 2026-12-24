@@ -69,8 +69,8 @@ struct ZipFileSystem::State
   std::mutex mutex;
 };
 
-ZipFileSystem::ZipFileSystem(std::shared_ptr<CFile> file)
-  : ImageFileSystem{std::move(file)}
+ZipFileSystem::ZipFileSystem(std::filesystem::path path, std::shared_ptr<CFile> file)
+  : ImageFileSystem{std::move(path), std::move(file)}
 {
 }
 
