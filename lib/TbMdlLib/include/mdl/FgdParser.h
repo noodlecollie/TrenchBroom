@@ -120,6 +120,9 @@ private:
   EntityDefinitionClassInfo parseClassInfo(
     ParserStatus& status, EntityDefinitionClassType classType);
   void skipMainClass();
+  void skipMapSizeClass();
+  void skipMaterialExclusionClass();
+  void skipAutoVisGroupClass();
 
   std::vector<std::string> parseSuperClasses();
   ModelDefinition parseModel(ParserStatus& status, bool allowEmptyExpression);
