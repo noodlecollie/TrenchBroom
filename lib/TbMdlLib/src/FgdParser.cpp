@@ -85,10 +85,19 @@ Result<PropertyValueTypes::IOParameterType> parseIOParameterType(
     {"bool", IOParameterType::Boolean},
     {"boolean", IOParameterType::Boolean}, // for better compatibility
     {"ehandle", IOParameterType::EHandle},
+
+    // These are for TF2 compatibility. We don't currently do
+    // anything with the values, so they're all just kept as strings.
+    {"script", IOParameterType::String},
+    {"color255", IOParameterType::String},
+    {"target_destination", IOParameterType::String},
+    {"target_source", IOParameterType::String},
+    {"vector", IOParameterType::String},
   };
 
-  if (const auto iParameterType = nameToTypeMap.find(kdl::str_to_lower(typeName));
-      iParameterType != nameToTypeMap.end())
+  if (
+    const auto iParameterType = nameToTypeMap.find(kdl::str_to_lower(typeName));
+    iParameterType != nameToTypeMap.end())
   {
     return iParameterType->second;
   }
@@ -324,6 +333,45 @@ std::optional<EntityDefinitionClassInfo> FgdParser::parseClassInfo(ParserStatus&
     skipMainClass();
     return std::nullopt;
   }
+  if (kdl::ci::str_is_equal(classname, "@mapsize"))
+  {
+    skipMapSizeClass();
+    return std::nullopt;
+  }
+  if (
+    kdl::ci::str_is_equal(classname, "@MoveClass")
+    || kdl::ci::str_is_equal(classname, "@KeyFrameClass"))
+  {
+    // Eg. move_rope or keyframe_rope.
+    // No special handling of this yet
+    return parsePointClassInfo(status);
+  }
+  if (kdl::ci::str_is_equal(classname, "@FilterClass"))
+  {
+    // Eg. filters for entity I/O.
+    // No special handling of this yet
+    return parsePointClassInfo(status);
+  }
+  if (kdl::ci::str_is_equal(classname, "@MaterialExclusion"))
+  {
+    // For now, we relegate this to the game config instead of the FGD.
+    status.info(
+      token.location(),
+      "Ignoring @MaterialExclusion definition in FGD. Material exclusions should be set "
+      "in the game config.");
+
+    skipMaterialExclusionClass();
+    return std::nullopt;
+  }
+  if (kdl::ci::str_is_equal(classname, "@AutoVisGroup"))
+  {
+    status.warn(
+      token.location(),
+      "FGD entity definition class @AutoVisGroup is not yet implemented, ignoring");
+
+    skipAutoVisGroupClass();
+    return std::nullopt;
+  }
 
   const auto msg = fmt::format("Unknown entity definition class '{}'", classname);
   status.error(token.location(), msg);
@@ -453,6 +501,50 @@ void FgdParser::skipMainClass()
   {
     token = m_tokenizer.nextToken();
   } while (token.type() != FgdToken::CBracket);
+}
+
+void FgdParser::skipMapSizeClass()
+{
+  m_tokenizer.nextToken(FgdToken::OParenthesis);
+  auto token = Token{};
+  do
+  {
+    token = m_tokenizer.nextToken();
+  } while (token.type() != FgdToken::CParenthesis);
+}
+
+void FgdParser::skipMaterialExclusionClass()
+{
+  m_tokenizer.nextToken(FgdToken::OBracket);
+  auto token = Token{};
+  do
+  {
+    token = m_tokenizer.nextToken();
+  } while (token.type() != FgdToken::CBracket);
+}
+
+void FgdParser::skipAutoVisGroupClass()
+{
+  m_tokenizer.nextToken(FgdToken::Equality);
+  m_tokenizer.nextToken(FgdToken::String);
+  m_tokenizer.nextToken(FgdToken::OBracket);
+
+  size_t indentLevel = 1;
+
+  do
+  {
+    auto token =
+      m_tokenizer.nextToken(FgdToken::OBracket | FgdToken::CBracket | FgdToken::String);
+
+    if (token.hasType(FgdToken::OBracket))
+    {
+      ++indentLevel;
+    }
+    else if (token.hasType(FgdToken::CBracket))
+    {
+      --indentLevel;
+    }
+  } while (indentLevel > 0);
 }
 
 std::vector<std::string> FgdParser::parseSuperClasses()
@@ -814,8 +906,9 @@ PropertyDefinition FgdParser::parseFlagsPropertyDefinition(std::string propertyK
       token = m_tokenizer.nextToken(FgdToken::Integer | FgdToken::CBracket);
     }
 
-    flags.push_back(PropertyValueTypes::Flag{
-      value, std::move(shortDescription), std::move(longDescription)});
+    flags.push_back(
+      PropertyValueTypes::Flag{
+        value, std::move(shortDescription), std::move(longDescription)});
   }
 
   return {
