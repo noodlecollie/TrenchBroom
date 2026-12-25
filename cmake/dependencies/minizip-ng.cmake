@@ -1,3 +1,6 @@
+set(_tb_saved_build_shared_libs ${BUILD_SHARED_LIBS})
+set(BUILD_SHARED_LIBS OFF)
+
 set(MZ_COMPAT OFF)
 set(MZ_LZMA ON)
 set(MZ_ZSTD ON)
@@ -7,6 +10,7 @@ set(MZ_PKCRYPT OFF)
 set(MZ_WZAES OFF)
 set(MZ_OPENSSL OFF)
 set(SKIP_INSTALL_ALL ON)
+set(ZLIB_ALIASES ON)
 
 CPMAddPackage(
   NAME minizip-ng
@@ -16,3 +20,5 @@ CPMAddPackage(
   # Generally some very poor naming choices by this library...
   PATCHES "patches/minizip-ng-rename-mz-zip.patch"
 )
+
+set(BUILD_SHARED_LIBS ${_tb_saved_build_shared_libs})
