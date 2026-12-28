@@ -32,6 +32,7 @@
 #include "mdl/LoadMd3Model.h"
 #include "mdl/LoadMdlModel.h"
 #include "mdl/LoadMdxModel.h"
+#include "mdl/LoadSourceEngineMdlModel.h"
 #include "mdl/LoadSpriteModel.h"
 
 #include "kd/result.h"
@@ -56,6 +57,10 @@ Result<EntityModelData> loadEntityModelData(
            if (canLoadMdlModel(path, reader))
            {
              return loadMdlModel(modelName, reader, palette, fs, logger);
+           }
+           if (canLoadSourceEngineMdlModel(path, reader))
+           {
+             return loadSourceEngineMdlModel(path, reader, fs, logger);
            }
            if (canLoadMd2Model(path, reader))
            {

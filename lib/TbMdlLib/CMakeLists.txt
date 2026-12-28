@@ -100,6 +100,7 @@ target_sources(TbMdlLib
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadMipTexture.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadShaders.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadSkin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadSourceEngineMdlModel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadSpriteModel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadTexture.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadWalTexture.cpp
@@ -223,6 +224,7 @@ target_link_libraries(TbMdlLib
     tinyxml2::tinyxml2
     TbImgLib
     TbVersionLib
+    mdlparser
   PUBLIC
     fmt::fmt-header-only
     KdLib

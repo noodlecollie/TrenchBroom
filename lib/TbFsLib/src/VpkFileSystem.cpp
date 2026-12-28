@@ -39,7 +39,6 @@ static const std::array<std::filesystem::path, 6> ALLOWED_FILE_EXTENSIONS = {
   ".vmt",
   ".vtf",
   ".mdl",
-  ".phy",
   ".vvd",
   ".vtx",
 };
