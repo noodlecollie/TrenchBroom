@@ -27,6 +27,8 @@
 #include "mdl/LoadM8Texture.h"
 #include "mdl/LoadMipTexture.h"
 #include "mdl/LoadShaders.h"
+#include "mdl/LoadVmtMaterial.h"
+#include "mdl/LoadVtfTexture.h"
 #include "mdl/LoadWalTexture.h"
 #include "mdl/MaterialUtils.h"
 #include "mdl/Palette.h"
@@ -90,6 +92,20 @@ Result<gl::Texture> loadTexture(
     return fs.openFile(path) | kdl::and_then([&](auto file) {
              auto reader = file->reader().buffer();
              return loadDdsTexture(reader);
+           });
+  }
+  else if (isVmtMaterial(path))
+  {
+    return fs.openFile(path) | kdl::and_then([&](auto file) {
+             auto reader = file->reader().buffer();
+             return loadVmtMaterial(reader, fs);
+           });
+  }
+  else if (isVtfTexture(path))
+  {
+    return fs.openFile(path) | kdl::and_then([&](auto file) {
+             auto reader = file->reader().buffer();
+             return loadVtfTexture(reader);
            });
   }
   else if (isImageTexture(path))

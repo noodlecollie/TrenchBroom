@@ -103,6 +103,8 @@ target_sources(TbMdlLib
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadSourceEngineMdlModel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadSpriteModel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadTexture.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadVmtMaterial.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadVtfTexture.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LoadWalTexture.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LockState.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/LongPropertyKeyValidator.cpp
@@ -225,6 +227,9 @@ target_link_libraries(TbMdlLib
     TbImgLib
     TbVersionLib
     mdlparser
+    vtfparser
+    vdfparser
+    libsquish::Squish
   PUBLIC
     fmt::fmt-header-only
     KdLib
